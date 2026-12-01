@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -28,17 +27,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == "POST" && r.URL.Path == "/users" {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			log.Println(err)
-			return
-		}
 
 		var req UserRequest
-
-		json.NewDecoder(r.Body).Decode(&req)
-
-		name := strings.TrimSpace(string(body))
+		err := json.NewDecoder(r.Body).Decode(&req)
+		if err != nil {
+			http.Error(w, "invalid Json", http.StatusBadRequest)
+			return
+		}
+		name := strings.TrimSpace(string(req.Name))
 		if name == "" {
 			http.Error(w, "nome nao pode ser nulo", http.StatusBadRequest)
 			return
@@ -46,12 +42,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		newId := uuid.New().String()
 		newUser := User{
 			ID:   newId,
-			Name: string(body),
+			Name: name,
 		}
 
 		users[newId] = newUser
 
+		w.Header().Set("Content-type", "application/json")
 		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(newUser)
 
 		fmt.Fprintln(w, "usuario criado ")
 		return
