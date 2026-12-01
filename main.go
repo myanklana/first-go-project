@@ -15,15 +15,10 @@ type server struct {
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+
+	var status = 0
 	if r.Method == "GET" && r.URL.Path == "/users" {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(200)
-		usersList := []User{}
-		for _, user := range users {
-			usersList = append(usersList, user)
-		}
-		json.NewEncoder(w).Encode(usersList)
-		return
+		jsonWriter(w, 100, r.Body)
 	}
 
 	if r.Method == "POST" && r.URL.Path == "/users" {
@@ -46,10 +41,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 
 		users[newId] = newUser
+		status = http.StatusAccepted
 
-		w.Header().Set("Content-type", "application/json")
-		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(newUser)
+		jsonWriter(w, status, r.Body)
 
 		fmt.Fprintln(w, "usuario criado ")
 		return
